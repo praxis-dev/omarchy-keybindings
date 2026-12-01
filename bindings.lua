@@ -29,10 +29,12 @@ end
 -- Cycle windows inside the workspace on Super, since Left Alt now starts
 -- dictation and ALT + TAB cannot be pressed without it. With a fullscreen
 -- window, the next one takes over fullscreen. Adds to the defaults (ALT + TAB
--- and ALT + SHIFT + TAB stay); SUPER + N and SUPER + B were free.
+-- and ALT + SHIFT + TAB stay); SUPER + D and SUPER + E were free.
+-- Touch typing: Right Alt is held by the right thumb, so the keys are on the
+-- left hand. D is on the home row (next), E is right above it (previous).
 -- Same pairs as the defaults: forward raises the window it lands on, backward
 -- lowers the one it leaves.
-o.bind("SUPER + N", "Focus on next window", hl.dsp.window.cycle_next())
-o.bind("SUPER + N", "Reveal active window on top", hl.dsp.window.bring_to_top())
-o.bind("SUPER + B", "Reveal active window on top", hl.dsp.window.alter_zorder({ mode = "bottom" }))
-o.bind("SUPER + B", "Focus on previous window", hl.dsp.window.cycle_next({ next = false }))
+o.bind("SUPER + D", "Focus on next window", hl.dsp.window.cycle_next())
+o.bind("SUPER + D", "Reveal active window on top", hl.dsp.window.bring_to_top())
+o.bind("SUPER + E", "Reveal active window on top", hl.dsp.window.alter_zorder({ mode = "bottom" }))
+o.bind("SUPER + E", "Focus on previous window", hl.dsp.window.cycle_next({ next = false }))
