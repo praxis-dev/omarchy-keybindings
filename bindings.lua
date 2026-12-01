@@ -62,14 +62,76 @@ if o.dictation_installed() then
 end
 
 -- Cycle windows inside the workspace on Super, since Left Alt now starts
--- dictation and ALT + TAB cannot be pressed without it. With a fullscreen
--- window, the next one takes over fullscreen. Adds to the defaults (ALT + TAB
--- and ALT + SHIFT + TAB stay); SUPER + D and SUPER + E were free.
+-- dictation and ALT + TAB cannot be pressed without it. Adds to the defaults
+-- (ALT + TAB and ALT + SHIFT + TAB stay); SUPER + D and SUPER + E were free.
 -- Touch typing: Right Alt is held by the right thumb, so the keys are on the
 -- left hand. D is on the home row (next), E is right above it (previous).
+--
+-- From a fullscreen window, the next one takes over fullscreen at once. Left
+-- to Hyprland (misc:on_focus_under_fullscreen), the old window visibly shrinks
+-- to its tile and the new one grows out of its tile; the app that left
+-- fullscreen is not told so, the one that took over is told "maximized", and
+-- on a scrolling workspace fullscreen does not move at all. So the switch is
+-- done here: animations are off for the moment of the switch and both windows
+-- get their fullscreen state set outright.
+
+-- Animations stay off this long after a switch, in milliseconds: long enough
+-- for the switch and anything that reacts to it to be laid out.
+local ANIMATIONS_OFF_MS = 120
+
+local animations_off = 0
+local animations_before = nil
+
+local function without_animations(action)
+  if animations_off == 0 then
+    animations_before = hl.get_config("animations.enabled")
+  end
+  if animations_before == false then
+    action()
+    return
+  end
+
+  animations_off = animations_off + 1
+  hl.config({ animations = { enabled = false } })
+  local ok, err = pcall(action)
+  hl.timer(function()
+    animations_off = animations_off - 1
+    if animations_off == 0 then
+      hl.config({ animations = { enabled = animations_before } })
+    end
+  end, { type = "oneshot", timeout = ANIMATIONS_OFF_MS })
+  if not ok then
+    error(err, 0)
+  end
+end
+
+function o.cycle_window(next)
+  local function cycle()
+    local from = hl.get_active_window()
+    if not from or from.fullscreen == 0 then
+      hl.dispatch(hl.dsp.window.cycle_next({ next = next }))
+      return
+    end
+
+    local internal, client = from.fullscreen, from.fullscreen_client
+    without_animations(function()
+      hl.dispatch(hl.dsp.window.cycle_next({ next = next }))
+      local to = hl.get_active_window()
+      if to and to.address ~= from.address then
+        hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0, window = from }))
+        hl.dispatch(hl.dsp.window.fullscreen_state({ internal = internal, client = client, window = to }))
+      end
+    end)
+  end
+
+  -- Lets the keybindings menu run the binding: hyprctl dispatch <expression>.
+  o.bind_expressions[cycle] = "o.cycle_window(" .. tostring(next) .. ")"
+  return cycle
+end
+
 -- Same pairs as the defaults: forward raises the window it lands on, backward
 -- lowers the one it leaves.
-o.bind("SUPER + D", "Focus on next window", hl.dsp.window.cycle_next())
+o.bind("SUPER + D", "Focus on next window", o.cycle_window(true))
 o.bind("SUPER + D", "Reveal active window on top", hl.dsp.window.bring_to_top())
 o.bind("SUPER + E", "Reveal active window on top", hl.dsp.window.alter_zorder({ mode = "bottom" }))
-o.bind("SUPER + E", "Focus on previous window", hl.dsp.window.cycle_next({ next = false }))
+o.bind("SUPER + E", "Focus on previous window", o.cycle_window(false))
