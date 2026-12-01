@@ -21,9 +21,44 @@ hl.config({
 
 -- Push-to-talk dictation moves from holding Right Alt to holding Left Alt.
 -- Replaces: ALT + Alt_R (hold) → Start/Stop dictation.
+--
+-- Left Alt held alone dictates. Left Alt with any other key (ALT + TAB,
+-- ALT + SPACE, an app shortcut) is a shortcut, not speech: the recording is
+-- thrown away instead of being transcribed and pasted. Without this, every
+-- such shortcut pasted whatever the microphone heard ("Thank you.").
 if o.dictation_installed() then
   hl.unbind("ALT + Alt_R")
-  o.bind_hold("ALT + Alt_L", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop", { ignore_mods = true })
+
+  local LEFT_ALT = 64 -- xkb keycode of Left Alt (evdev 56 + 8)
+  local dictating, discarded = false, false
+
+  local function discard()
+    hl.exec_cmd("superwhisper cancel")
+  end
+
+  -- Key events arrive as (keycode, _, state); state 1 is a press.
+  hl.on("input.keyboard.key", function(keycode, _, state)
+    if dictating and state == 1 and keycode ~= LEFT_ALT then
+      dictating, discarded = false, true
+      discard()
+    end
+  end)
+
+  o.bind_hold("ALT + Alt_L", "Start dictation (push-to-talk)", function()
+    dictating, discarded = true, false
+    hl.exec_cmd("omarchy-dictation start")
+  end, "Stop dictation (push-to-talk)", function()
+    if dictating then
+      dictating = false
+      hl.exec_cmd("omarchy-dictation stop")
+    elseif discarded then
+      -- Again on release, and once more shortly after: the first discard can
+      -- reach Superwhisper before the recording has started.
+      discarded = false
+      discard()
+      hl.timer(discard, { timeout = 400, type = "oneshot" })
+    end
+  end, { ignore_mods = true })
 end
 
 -- Cycle windows inside the workspace on Super, since Left Alt now starts
