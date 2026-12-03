@@ -136,7 +136,9 @@ o.bind("SUPER + D", "Reveal active window on top", hl.dsp.window.bring_to_top())
 o.bind("SUPER + E", "Reveal active window on top", hl.dsp.window.alter_zorder({ mode = "bottom" }))
 o.bind("SUPER + E", "Focus on previous window", o.cycle_window(false))
 
--- Lock the screen with one key. Adds to the default (SUPER + CTRL + L stays);
--- SUPER + H was free. SUPER + L, the Windows habit, cycles the workspace layout.
+-- Lock the screen with one key; SUPER + H was free. SUPER + L, the Windows
+-- habit, cycles the workspace layout.
 -- Touch typing: H is on the home row of the right hand, so Super is the Win key.
+-- Replaces: SUPER + CTRL + L → Lock system.
+hl.unbind("SUPER + CTRL + L")
 o.bind("SUPER + H", "Lock system", "omarchy-system-lock")
