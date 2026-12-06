@@ -17,7 +17,7 @@ specific to it.
 Add this line to `~/.config/hypr/bindings.lua`:
 
 ```lua
-dofile(os.getenv("HOME") .. "/Work/omarchy-tweaks/omarchy-keybindings/bindings.lua")
+dofile(os.getenv("HOME") .. "/Work/taomarchy/omarchy-keybindings/bindings.lua")
 ```
 
 Then apply and check:
